@@ -1,0 +1,58 @@
+-- Minimal schema for the basic app (MySQL/MariaDB)
+-- Use utf8mb4 everywhere.
+
+CREATE TABLE IF NOT EXISTS `09_users` (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(64) NOT NULL UNIQUE,
+  email VARCHAR(191) NOT NULL UNIQUE,
+  pass_hash VARCHAR(255) NOT NULL,
+  display_name VARCHAR(128) DEFAULT NULL,
+  bio TEXT,
+  social_link VARCHAR(255),
+  role ENUM('user','admin') NOT NULL DEFAULT 'user',
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  last_login_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `09_posts` (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  body TEXT NOT NULL,
+  is_deleted TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_posts_user FOREIGN KEY (user_id) REFERENCES `09_users`(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `09_comments` (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  post_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  body TEXT NOT NULL,
+  is_deleted TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_comments_post FOREIGN KEY (post_id) REFERENCES `09_posts`(id) ON DELETE CASCADE,
+  CONSTRAINT fk_comments_user FOREIGN KEY (user_id) REFERENCES `09_users`(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `09_reports` (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  post_id INT UNSIGNED NULL,
+  comment_id INT UNSIGNED NULL,
+  reporter_id INT UNSIGNED NOT NULL,
+  reason TEXT NOT NULL,
+  status ENUM('open','resolved') NOT NULL DEFAULT 'open',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_reports_post FOREIGN KEY (post_id) REFERENCES `09_posts`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_reports_comment FOREIGN KEY (comment_id) REFERENCES `09_comments`(id) ON DELETE SET NULL,
+  CONSTRAINT fk_reports_user FOREIGN KEY (reporter_id) REFERENCES `09_users`(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- (ทางเลือก) ดัชนีช่วยค้นหา
+-- CREATE INDEX idx_posts_user ON `09_posts`(user_id);
+-- CREATE INDEX idx_comments_post ON `09_comments`(post_id);
+-- CREATE INDEX idx_comments_user ON `09_comments`(user_id);
